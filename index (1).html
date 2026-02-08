@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>CRAC Shop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+ --dark:#0f0f0f;--card:#1b1b1b;
+ --wave:#1dc6b1;--orange:#ff7900;--green:#25D366;
+ --primary:#e50914;
+}
+body{margin:0;font-family:Arial,sans-serif;background:var(--dark);color:#fff}
+header{display:flex;align-items:center;justify-content:space-between;padding:15px;background:var(--primary)}
+header h1{margin:0;font-size:22px}
+.search-bar input{padding:6px 10px;border-radius:6px;border:none;width:150px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;padding:20px}
+.product{background:var(--card);border-radius:15px;padding:15px;text-align:center;transition:.3s}
+.product:hover{transform:translateY(-5px)}
+.product img{width:100%;border-radius:12px}
+.badge{background:crimson;padding:4px 8px;border-radius:6px;font-size:12px;display:inline-block;margin-bottom:5px}
+button{border:none;padding:10px;width:100%;border-radius:8px;font-weight:bold;margin-top:8px;cursor:pointer}
+.btn-cart{background:var(--green)}
+.btn-wave{background:var(--wave)}
+.btn-orange{background:var(--orange)}
+.btn-cod{background:#444;color:#fff}
+.cart{position:fixed;bottom:0;left:0;right:0;background:#000;padding:15px;z-index:999}
+.cart-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.cart-items{max-height:200px;overflow-y:auto;margin-bottom:10px}
+.cart-item{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #333}
+.cart-item button{width:auto;padding:3px 6px;margin:0;font-size:12px}
+.footer{text-align:center;color:#777;margin-bottom:180px;padding:20px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:center;justify-content:center;z-index:999}
+.modal-content{background:#111;padding:20px;border-radius:16px;text-align:center}
+.category-btns{display:flex;gap:10px;flex-wrap:wrap;margin:10px 20px}
+.category-btns button{padding:6px 12px;border-radius:6px;background:#222;color:#fff;border:none;cursor:pointer}
+.category-btns button.active{background:var(--primary)}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>CRAC SHOP</h1>
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Rechercher...">
+  </div>
+</header>
+
+<div class="category-btns">
+<button onclick="filterCategory('Tous')" class="active">Tous</button>
+<button onclick="filterCategory('Téléphone')">Téléphones</button>
+<button onclick="filterCategory('Écouteurs')">Écouteurs</button>
+<button onclick="filterCategory('Power Bank')">Power Bank</button>
+<button onclick="filterCategory('Chargeur')">Chargeurs</button>
+</div>
+
+<section class="products" id="products">
+
+<!-- Exemple produit -->
+<!-- Tous les produits seront générés par JS -->
+
+</section>
+
+<div class="cart">
+<div id="cart-count">0 article(s)</div>
+<div class="cart-items" id="cart-items"></div>
+<div class="cart-actions">
+<button class="btn-wave" onclick="pay('Wave')">💳 Wave</button>
+<button class="btn-orange" onclick="pay('Orange Money')">🍊 Orange Money</button>
+</div>
+<button class="btn-cod" onclick="pay('Paiement à la livraison')">🚚 Paiement à la livraison</button>
+</div>
+
+<div class="footer">© CRAC Côte d’Ivoire</div>
+
+<!-- QR WAVE -->
+<div class="modal" id="waveQR">
+<div class="modal-content">
+<h3>Scanner pour payer Wave</h3>
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=Wave-CRAC">
+<br><br>
+<button onclick="closeQR()">Fermer</button>
+</div>
+</div>
+
+<script>
+// LISTE DES PRODUITS
+let productsData = [
+  {name:"iPhone 13",price:350000,category:"Téléphone",img:"https://images.unsplash.com/photo-1592750475338-74b7b21085ab"},
+  {name:"Samsung Galaxy A14",price:120000,category:"Téléphone",img:"https://images.unsplash.com/photo-1603898037225-1c5c8c6fa9a6"},
+  {name:"Écouteurs Bluetooth",price:18000,category:"Écouteurs",img:"https://images.unsplash.com/photo-1585386959984-a4155223f0f3"},
+  {name:"AirPods Pro",price:95000,category:"Écouteurs",img:"https://images.unsplash.com/photo-1518441902112-f1b1c73d4b63"},
+  {name:"Power Bank 20 000 mAh",price:25000,category:"Power Bank",img:"https://images.unsplash.com/photo-1611930022073-b7a4ba5fcccd"},
+  {name:"Chargeur Rapide USB-C",price:10000,category:"Chargeur",img:"https://images.unsplash.com/photo-1583864697784-a0efc8379f70"},
+  {name:"Câble USB",price:5000,category:"Chargeur",img:"https://images.unsplash.com/photo-1623183921442-2045a3a6c80c"}
+];
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+function displayProducts(list){
+  const container = document.getElementById("products");
+  container.innerHTML="";
+  list.forEach(p=>{
+    container.innerHTML += `<div class="product">
+      ${p.category==="Téléphone"?"<span class='badge'>PROMO</span>":""}
+      <img src="${p.img}">
+      <h3>${p.name}</h3>
+      <p>${p.price.toLocaleString()} FCFA</p>
+      <button class="btn-cart" onclick="addToCart('${p.name}',${p.price})">Ajouter</button>
+    </div>`;
+  });
+}
+
+function filterCategory(cat){
+  document.querySelectorAll(".category-btns button").forEach(b=>b.classList.remove("active"));
+  event.target.classList.add("active");
+  if(cat==="Tous"){displayProducts(productsData);}
+  else{displayProducts(productsData.filter(p=>p.category===cat));}
+}
+
+document.getElementById("searchInput").addEventListener("input",function(){
+  let val=this.value.toLowerCase();
+  displayProducts(productsData.filter(p=>p.name.toLowerCase().includes(val)));
+});
+
+// PANIER
+function addToCart(n,p){
+  cart.push({n,p});
+  localStorage.setItem("cart",JSON.stringify(cart));
+  updateCart();
+}
+
+function removeFromCart(i){
+  cart.splice(i,1);
+  localStorage.setItem("cart",JSON.stringify(cart));
+  updateCart();
+}
+
+function updateCart(){
+  document.getElementById("cart-count").innerText = cart.length+" article(s)";
+  const itemsContainer = document.getElementById("cart-items");
+  itemsContainer.innerHTML="";
+  cart.forEach((item,index)=>{
+    itemsContainer.innerHTML += `<div class="cart-item">
+      ${item.n} - ${item.p.toLocaleString()} FCFA
+      <button onclick="removeFromCart(${index})">Supprimer</button>
+    </div>`;
+  });
+}
+
+function pay(method){
+  if(cart.length===0){alert("Panier vide");return;}
+  let msg="Bonjour, paiement par "+method+" :%0A";
+  let total=0;
+  cart.forEach(i=>{msg+="- "+i.n+"%0A";total+=i.p;});
+  msg+="%0ATotal : "+total.toLocaleString()+" FCFA";
+  if(method==="Wave"){document.getElementById("waveQR").style.display="flex";}
+  window.open("https://wa.me/22500000000?text="+msg,"_blank");
+}
+
+function closeQR(){document.getElementById("waveQR").style.display="none";}
+
+// INIT
+displayProducts(productsData);
+updateCart();
+
+</script>
+
+</body>
+</html>
